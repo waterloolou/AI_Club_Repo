@@ -306,3 +306,5 @@ input, textarea { font: inherit; color: inherit; }
 .intro-stage h1.long { font-size: clamp(32px, 3.6vw, 56px); }
 .intro-stage:has(.bullets) p { font-size: 20px; margin: 0; }
 .intro-stage .bullets li { font-size: clamp(16px, 1.45vw, 22px); padding-top: 10px; padding-bottom: 10px; }
+.host-away { padding: 10px 14px; border-radius: 12px; background: rgba(245,158,11,.15); border: 1px solid rgba(245,158,11,.45); font-weight: 600; text-align: center; animation: fadeIn .3s both; }
+#endRoom { white-space: nowrap; }

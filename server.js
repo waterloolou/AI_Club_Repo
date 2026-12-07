@@ -151,7 +151,7 @@ function snapshot(room, forHost, playerToken) {
   }));
   const revealed = room.phase === 'reveal' || room.phase === 'done';
   const snap = {
-    code: room.code, teams: room.teams, players, phase: room.phase, twist: room.twist,
+    code: room.code, teams: room.teams, players, phase: room.phase, twist: room.twist, hostAway: !!room.hostAway,
     step: publicStep(room, forHost), endsAt: room.endsAt, serverNow: Date.now(), total: ACTIVITIES.length,
   };
   snap.results = forHost || revealed ? results(room, forHost) : { answered: Object.keys(room.answers).length };
@@ -271,6 +271,27 @@ function twist(room) {
   broadcast(room);
 }
 
+/* ───────── closing a room when the host leaves ───────── */
+const HOST_GRACE_MS = 10000; // lets the host refresh the page without ending the game
+function hostSockets(room) {
+  return [...io.of('/').sockets.values()].filter((s) => s.data.room === room.code && s.data.isHost);
+}
+function closeRoom(room, reason) {
+  clearTimeout(room.timer);
+  clearTimeout(room.hostTimer);
+  for (const s of io.of('/').sockets.values()) {
+    if (s.data.room !== room.code) continue;
+    if (!s.data.isHost) s.emit('room:closed', { reason });
+    s.data.room = null;
+  }
+  rooms.delete(room.code);
+}
+function hostBack(room) {
+  if (!room.hostAway) return;
+  clearTimeout(room.hostTimer);
+  room.hostAway = false;
+}
+
 /* ───────── sockets ───────── */
 io.on('connection', (socket) => {
   const room = () => rooms.get(socket.data.room);
@@ -288,6 +309,7 @@ io.on('connection', (socket) => {
     const r = rooms.get(String(code || '').toUpperCase());
     if (!r || r.hostToken !== hostToken) return cb && cb({ ok: false });
     Object.assign(socket.data, { room: r.code, isHost: true });
+    hostBack(r);
     cb && cb({ ok: true, code: r.code });
     broadcast(r);
   });
@@ -420,9 +442,23 @@ io.on('connection', (socket) => {
     broadcast(r);
   });
 
+  socket.on('host:end', () => {
+    const r = isHost();
+    if (r) closeRoom(r, 'The host ended the game.');
+  });
+
   socket.on('disconnect', () => {
     const r = room();
-    if (!r || socket.data.isHost) return;
+    if (r && socket.data.isHost) {
+      if (hostSockets(r).some((s) => s.id !== socket.id)) return;
+      r.hostAway = true;
+      broadcast(r);
+      r.hostTimer = setTimeout(() => {
+        if (rooms.get(r.code) === r && r.hostAway) closeRoom(r, 'The host left the game.');
+      }, HOST_GRACE_MS);
+      return;
+    }
+    if (!r) return;
     const p = r.players[socket.data.token];
     if (p) { p.connected = false; broadcast(r); }
   });

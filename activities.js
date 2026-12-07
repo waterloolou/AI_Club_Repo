@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-//  Skyline AI Club · Meeting 8: Powering Intelligence
+//  Skyline AI Club · Meeting 8: Powering Intelligence (activities only)
 //  Each entry is one step the host walks the room through.
 //
 //  Step types:
@@ -25,102 +25,6 @@ const INNOVATION_AWARD = [-1, 1, 2];
 const INNOVATION_NOTE = 'Judge each pitch: +2 practical, creative and clear · +1 promising but needs detail · 0 vague · −1 creates a major new problem.';
 
 module.exports = [
-  // ── Welcome ──
-  {
-    type: 'info',
-    section: 'Meeting 8',
-    emoji: '⚡',
-    title: 'Powering Intelligence',
-    body: 'Where does AI actually live? Today we go inside the data center and then run one ourselves.',
-    bullets: ['UNDERSTAND servers, GPUs, storage and networks', 'BALANCE power, cooling, water, cost and reliability', 'INNOVATE better ways to build the infrastructure behind AI'],
-    note: 'Key idea: more AI capability requires real-world infrastructure.',
-  },
-
-  // ── News Spotlight ──
-  {
-    type: 'info',
-    section: 'AI News Spotlight',
-    emoji: '🛰️',
-    title: 'Data centers… in orbit?',
-    body: 'NVIDIA and SpaceX announced “Kyber Galaxy” (Dec 1, 2026): a space-qualified Vera Rubin platform planned for 2027.',
-    bullets: ['Process satellite data right where it is collected', 'Powered by solar, cooled by radiators', 'Announced, not operating yet'],
-  },
-  {
-    type: 'info',
-    section: 'AI News Spotlight',
-    emoji: '🏭',
-    title: 'The 100 MW “AI factory” blueprint',
-    body: 'Siemens (power) + NVIDIA (compute) + STULZ (air and liquid cooling) published a shared design.',
-    bullets: ['Prefab power modules', 'Could cut power deployment time by up to 50%'],
-  },
-  {
-    type: 'info',
-    section: 'AI News Spotlight',
-    emoji: '🏛️',
-    title: 'New US data center law',
-    body: 'Signed Dec 3, 2026: new data centers must plan to pay for the extra electricity they need, or bring their own power. It also speeds up energy approvals.',
-    bullets: ['Supporters: protects other electricity customers', 'Critics: weaker environmental review'],
-  },
-  {
-    type: 'poll',
-    section: 'AI News Spotlight',
-    emoji: '💡',
-    title: 'Your take',
-    question: 'Who should pay for the new grid capacity AI data centers need?',
-    options: ['The data center company', 'Everyone on the grid', 'Government / taxpayers', 'Split it between them'],
-    time: 25,
-    note: 'Ask one person from the biggest and smallest groups to explain.',
-  },
-
-  // ── Inside the Data Center ──
-  {
-    type: 'info',
-    section: 'Inside the Data Center',
-    emoji: '☁️',
-    title: 'The cloud is a real place',
-    body: 'One AI request: you → network → a server runs the model → response comes back. That last part is called inference.',
-    bullets: ['Compute, storage and network', 'Plus power, cooling and backup to keep it all running'],
-  },
-  {
-    type: 'info',
-    section: 'Inside the Data Center',
-    emoji: '🗄️',
-    title: 'What is in a rack?',
-    bullets: ['GPU servers: thousands of calculations in parallel', 'CPU + memory: coordinate the work', 'Storage: models and data', 'Network switch: connects everything', 'Power unit: feeds it all'],
-    body: 'Power chain: grid → UPS + distribution → servers/GPUs → cooling. Reliability = backup power + redundant networks + monitoring.',
-  },
-  {
-    type: 'info',
-    section: 'Inside the Data Center',
-    emoji: '📏',
-    title: 'PUE: Power Usage Effectiveness',
-    body: 'PUE = total facility energy ÷ IT equipment energy. Lower is better; a perfect score is 1.0.',
-    bullets: ['Example: 100 ÷ 80 = 1.25', 'It does NOT measure water, carbon, or useful work per watt'],
-  },
-  {
-    type: 'quiz',
-    section: 'Quick check',
-    emoji: '🧮',
-    title: 'PUE check',
-    question: 'A facility uses 150 MWh in total, and its IT equipment uses 100 MWh. What is its PUE?',
-    options: ['0.67', '1.5', '2.5', '50'],
-    answer: 1,
-    time: 30,
-    points: 1,
-    note: '150 ÷ 100 = 1.5. The extra 50 goes to cooling, power conversion, lights…',
-  },
-  {
-    type: 'quiz',
-    section: 'Quick check',
-    emoji: '🤖',
-    title: 'Inference check',
-    question: 'What is “inference”?',
-    options: ['Training a brand-new model', 'Using a trained model to generate a response', 'Cooling the GPUs', 'Backing up data to storage'],
-    answer: 1,
-    time: 20,
-    points: 1,
-  },
-
   // ── Activity 1: The Data Center Dilemma ──
   {
     type: 'info',
@@ -129,7 +33,7 @@ module.exports = [
     title: 'The Data Center Dilemma',
     body: 'Your team runs an AI data center. Ten decisions, three innovation rounds. Every team starts at 0 Company Points.',
     bullets: ['Discuss with your team, then everyone votes on their phone', "Your team's choice = the majority vote (you can change until reveal)", 'Points are a simplified game model, not real-world truth'],
-    note: 'Scores from the warm-up quizzes carry over. Use Back/Next freely; the dots at the top jump anywhere.',
+    note: 'Use Back/Next freely; the dropdown at the bottom jumps anywhere.',
   },
   {
     type: 'decision', section: 'Dilemma · Round 1', emoji: '📈', title: 'Demand is growing',
@@ -320,24 +224,5 @@ module.exports = [
     note: 'Same format as the Four-Corners Debate: send people to corners, ask each corner for its best argument, then drop the twist and let people switch. Paducah facts: Brookfield + NextEra plan announced July 2026, completion expected 2031 (ans.org).',
   },
 
-  // ── Exit ticket ──
-  {
-    type: 'quiz', section: 'Exit ticket', emoji: '🎟️', title: 'Exit ticket 1/3',
-    question: 'What is a server rack?',
-    options: ['A cabinet that holds servers and their support equipment', 'A type of AI model', 'A cooling tower', 'A backup generator'],
-    answer: 0, time: 20, points: 1,
-  },
-  {
-    type: 'quiz', section: 'Exit ticket', emoji: '🎟️', title: 'Exit ticket 2/3',
-    question: 'What does PUE measure?',
-    options: ['How fast a GPU runs', 'Total facility energy compared to IT equipment energy', 'How much water a site uses', 'How much carbon a site emits'],
-    answer: 1, time: 20, points: 1,
-  },
-  {
-    type: 'challenge', section: 'Exit ticket', emoji: '🎟️', title: 'Exit ticket 3/3',
-    question: 'Name one trade-off in running a data center.',
-    time: 60, award: [1],
-    note: 'Example: lower water use may need more cooling electricity.',
-  },
   { type: 'leaderboard', section: 'Meeting 8', emoji: '🏆', title: 'Final standings' },
 ];

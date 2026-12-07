@@ -15,6 +15,7 @@ let clockOffset = 0;
 let draft = '';
 let lastKey = '';
 let pendingRender = false;
+let endArmed = false;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const team = (id) => S && S.teams.find((t) => t.id === id);
@@ -66,6 +67,13 @@ socket.on('state', (st) => {
   const key = `${st.step ? st.step.index : -1}:${st.twist}`;
   if (key !== lastKey) { draft = ''; lastKey = key; }
   render();
+});
+socket.on('room:closed', ({ reason } = {}) => {
+  store.del('player');
+  role = null;
+  S = null;
+  renderHome();
+  toast('👋 ' + (reason || 'The game has ended.'));
 });
 socket.on('kicked', () => { store.del('player'); role = null; S = null; renderHome(); toast('You were removed from the room.'); });
 
@@ -153,7 +161,8 @@ function renderPlayer() {
   else if (S.phase === 'done') body = playerDone(me);
   else body = playerStep(me);
   const keepFocus = document.activeElement && document.activeElement.id === 'resp';
-  $app.innerHTML = `<div class="player">${top}<div class="p-body">${body}</div></div>`;
+  const away = S.hostAway ? '<div class="host-away">📡 The host lost connection. Hang tight…</div>' : '';
+  $app.innerHTML = `<div class="player">${top}${away}<div class="p-body">${body}</div></div>`;
   wirePlayer(keepFocus);
 }
 
@@ -371,6 +380,7 @@ function renderHost() {
       <div style="display:flex;align-items:center;gap:10px">
         <span class="pill">👥 ${S.players.filter((p) => p.connected).length}</span>
         <span class="muted" style="font-size:14px">join with</span><span class="room-code" title="Room code">${S.code}</span>
+        <button class="btn ghost sm" id="endRoom" title="Sends everyone back to the home screen">${endArmed ? 'Click again to end' : '⏻ End game'}</button>
       </div>
       <div class="top-progress"><div style="width:${progress}%"></div></div>
     </div>
@@ -560,6 +570,21 @@ function wireHost() {
   on('addTime', () => socket.emit('host:addTime', 30));
   on('twist', () => socket.emit('host:twist'));
   on('restart', () => socket.emit('host:restart'));
+  on('endRoom', () => {
+    if (!endArmed) {
+      endArmed = true;
+      renderHost();
+      setTimeout(() => { if (endArmed) { endArmed = false; if (role === 'host') renderHost(); } }, 3000);
+      return;
+    }
+    endArmed = false;
+    socket.emit('host:end');
+    store.del('host');
+    role = null;
+    S = null;
+    renderHome();
+    toast('Game ended. Everyone was sent home.');
+  });
   on('teamsMinus', () => socket.emit('host:teams', S.teams.length - 1));
   on('teamsPlus', () => socket.emit('host:teams', S.teams.length + 1));
   on('shuffle', () => socket.emit('host:shuffle'));
