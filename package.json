@@ -1,0 +1,19 @@
+{
+  "name": "ai-club-arena",
+  "version": "1.0.0",
+  "description": "Multiplayer activity game for AI Club meetings: host a room, join by code, play in teams.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0",
+    "socket.io": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
