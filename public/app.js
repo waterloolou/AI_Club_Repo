@@ -65,7 +65,12 @@ socket.on('state', (st) => {
   if (st.phase === 'done' && (!prev || prev.phase !== 'done')) confetti(260);
   if (prev && !prev.twist && st.twist) toast('🎲 ' + (st.step.twist.title || 'Twist!'));
   const key = `${st.step ? st.step.index : -1}:${st.twist}`;
-  if (key !== lastKey) { draft = ''; lastKey = key; }
+  if (key !== lastKey) { draft = ''; lastKey = key; tttPending = null; }
+  if (role === 'player' && prev && prev.phase === 'reveal' && st.phase === 'reveal' && st.me && prev.me && st.me.teamGain > (prev.me.teamGain || 0)) confetti(90);
+  if (role === 'player' && prev && prev.phase === 'open' && st.phase === 'open' && st.me && st.me.teamState && prev.me && prev.me.teamState) {
+    const a = prev.me.teamState, b = st.me.teamState;
+    if ((b.done && !a.done) || (b.status && b.status !== 'playing' && a.status === 'playing' && b.status !== 'loss')) confetti(90);
+  }
   render();
 });
 socket.on('room:closed', ({ reason } = {}) => {
@@ -78,7 +83,8 @@ socket.on('room:closed', ({ reason } = {}) => {
 socket.on('kicked', () => { store.del('player'); role = null; S = null; renderHome(); toast('You were removed from the room.'); });
 
 function render() {
-  if (document.activeElement && document.activeElement.isContentEditable) { pendingRender = true; return; }
+  const ae = document.activeElement;
+  if (ae && (ae.isContentEditable || ae.dataset.keep)) { pendingRender = true; return; }
   if (role === 'host') renderHost();
   else if (role === 'player') renderPlayer();
 }
@@ -106,9 +112,8 @@ function renderHome(code) {
       </form>
       <div class="card fade-in" style="animation-delay:.16s">
         <h2>🎤 Host a game</h2>
-        <p class="muted" style="margin:0;line-height:1.5">For club leads. Open a room, put it on the projector and walk everyone through the meeting.</p>
-        <div style="flex:1"></div>
-        <button class="btn cyan lg" id="hostBtn">Create room</button>
+        <p class="muted" style="margin:0;line-height:1.5">For club leads. Pick a meeting, put the room on the projector and guide everyone through it.</p>
+        <div class="meetings" id="meetings"><span class="muted">Loading meetings…</span></div>
       </div>
     </div>
   </div>`;
@@ -130,13 +135,20 @@ function renderHome(code) {
       history.replaceState(null, '', location.pathname + '?code=' + r.code);
     });
   };
-  document.getElementById('hostBtn').onclick = () => {
-    socket.emit('host:create', {}, (r) => {
-      store.set('host', { code: r.code, hostToken: r.hostToken });
-      role = 'host';
-      history.replaceState(null, '', location.pathname + '#host');
-    });
-  };
+  fetch('/api/meetings').then((r) => r.json()).then((list) => {
+    const box = document.getElementById('meetings');
+    if (!box) return;
+    box.innerHTML = list.map((m) => `
+      <button class="meeting" data-meeting="${esc(m.id)}"><span class="me-emoji">${m.emoji}</span>
+        <span><b>${esc(m.title)}</b><small>${esc(m.subtitle)}</small></span><span class="go">Host ▶</span></button>`).join('');
+    box.querySelectorAll('[data-meeting]').forEach((b) => (b.onclick = () => {
+      socket.emit('host:create', { meetingId: b.dataset.meeting }, (r) => {
+        store.set('host', { code: r.code, hostToken: r.hostToken });
+        role = 'host';
+        history.replaceState(null, '', location.pathname + '#host');
+      });
+    }));
+  }).catch(() => { const box = document.getElementById('meetings'); if (box) box.innerHTML = '<span class="err">Could not load meetings. Refresh to try again.</span>'; });
 }
 
 /* ═════════════════ PLAYER ═════════════════ */
@@ -212,6 +224,7 @@ function playerStep(me) {
   const twistCard = s.twist && S.twist && s.twist.text ? `<div class="card twist-card pop"><b>🎲 ${esc(s.twist.title)}</b><div>${esc(s.twist.text)}</div></div>` : '';
   const head = `<div class="center"><span class="pill">${s.emoji || ''} ${esc(s.section || s.title)}</span></div>${timerBar()}${twistCard}<div class="question fade-in">${esc(s.question)}</div>`;
   const open = S.phase === 'open';
+  if (ARENA_TYPES.includes(s.type)) return arenaPlayer(s, me, head);
 
   if (s.type === 'quiz' || s.type === 'poll') {
     const picked = me.answer;
@@ -298,7 +311,11 @@ function wirePlayer(keepFocus) {
   if (ta) {
     ta.oninput = () => (draft = ta.value);
     if (keepFocus) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
-    document.getElementById('sendResp').onclick = () => {
+  }
+  wireArenaPlayer();
+  const sendBtn = document.getElementById('sendResp');
+  if (ta && sendBtn) {
+    sendBtn.onclick = () => {
       if (!ta.value.trim()) return toast('Write something first!');
       socket.emit('player:answer', ta.value);
       draft = ta.value;
@@ -355,7 +372,7 @@ function ring(left, total) {
 const fmtTime = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s));
 
 /* ═════════════════ HOST ═════════════════ */
-const TYPE_LABEL = { quiz: 'Quick check', poll: 'Poll', decision: 'Team decision', challenge: 'Team challenge', design: 'Team design', vote: 'Vote', info: '', leaderboard: 'Scores' };
+const TYPE_LABEL = { quiz: 'Quick check', poll: 'Poll', decision: 'Team decision', challenge: 'Team challenge', design: 'Team design', vote: 'Vote', info: '', leaderboard: 'Scores', ...ARENA_LABEL };
 
 function renderHost() {
   document.body.classList.add('host-mode');
@@ -367,7 +384,7 @@ function renderHost() {
 
   let primary = '';
   if (S.phase === 'lobby') primary = 'Start meeting ▶';
-  else if (S.phase === 'open') primary = { challenge: 'End & show ideas', design: 'Pencils down', vote: 'Show winners', decision: 'Reveal choices', poll: 'Show results' }[s.type] || 'Reveal answer';
+  else if (S.phase === 'open') primary = { challenge: 'End & show ideas', design: 'Pencils down', vote: 'Show winners', decision: 'Reveal choices', poll: 'Show results', ...ARENA_PRIMARY }[s.type] || 'Reveal answer';
   else if (S.phase !== 'done') primary = s.index + 1 >= S.total ? 'Finish 🏁' : 'Next ▶';
 
   const canTwist = s && s.twist && !S.twist && (s.type === 'design' || S.phase === 'reveal');
@@ -413,6 +430,7 @@ function hostLobby() {
   const joinUrl = location.origin.replace(/^https?:\/\//, '');
   return `
   <div class="join-hero fade-in">
+    <div class="pill" style="font-size:16px">${esc(S.meeting.title)}</div>
     <div class="url">On your phone, go to <b>${esc(joinUrl)}</b> and enter</div>
     <div class="code">${S.code}</div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center">
@@ -454,9 +472,11 @@ function hostStage(s) {
   const bottom = open ? `
     <div class="stage-bottom">
       ${S.endsAt ? ring(left, timeTotal()) : ''}
-      <div class="answered-count"><b>${R.answered || 0}</b> / ${S.players.length} ${s.type === 'design' || s.type === 'challenge' ? 'have written notes' : 'voted'}</div>
+      ${['maze', 'ttt'].includes(s.type) ? '' : `<div class="answered-count"><b>${R.answered || 0}</b> / ${S.players.length} ${s.type === 'design' || s.type === 'challenge' ? 'have written notes' : s.type === 'golf' ? 'prompts in' : s.type === 'guess' ? 'guessed' : 'voted'}</div>`}
       ${s.type === 'decision' ? teamVoteStrip() : ''}
     </div>` : '';
+
+  if (ARENA_TYPES.includes(s.type)) return arenaStage(s, head, bottom);
 
   if (s.type === 'quiz' || s.type === 'poll') {
     const counts = R.counts || s.options.map(() => 0);
@@ -536,7 +556,7 @@ function hostSide(s) {
   const ranked = [...S.teams].sort((a, b) => b.score - a.score);
   const canAward = S.phase !== 'lobby' && S.phase !== 'done';
   const award = (s && s.award) || [-1, 1, 2];
-  let html = `<div class="card"><h3>Company Points</h3>${ranked.map((t) => `
+  let html = `<div class="card"><h3>${S.meeting && S.meeting.id === 'm8' ? 'Company Points' : 'Scoreboard'}</h3>${ranked.map((t) => `
     <div class="side-team" style="--tc:${t.color}">
       <span class="dot"></span><span class="nm">${t.emoji} ${esc(t.name)}</span>
       ${S.phase === 'lobby' ? `<span class="muted" style="font-size:13px">${S.players.filter((p) => p.teamId === t.id).length} 👤</span>` : ''}
@@ -549,6 +569,7 @@ function hostSide(s) {
     html += `<div class="card"><h3>How it works</h3><ol class="muted" style="margin:0;padding-left:18px;line-height:1.7;font-size:15px">
       <li>Put this screen on the projector.</li><li>Members join on their phones with the code.</li><li>They pick a team of 3–4 (or hit Shuffle).</li><li>Press <b>Start</b>, then <b>Next</b> (or → / Space) through the meeting.</li></ol></div>`;
   }
+  if (s && ARENA_TYPES.includes(s.type)) html += arenaSide(s);
   if (s && s.note) html += `<div class="card"><h3>Host notes 🔒</h3><div class="note">${esc(s.note)}</div></div>`;
   if (s && s.type === 'quiz' && S.phase === 'open') html += `<div class="card"><h3>Answer 🔒</h3><div class="note">${SHAPES[s.answer]} ${esc(s.options[s.answer].text)}</div></div>`;
   if (s && s.type === 'decision' && S.phase === 'open') {
@@ -564,6 +585,7 @@ function hostSide(s) {
 }
 
 function wireHost() {
+  wireArenaHost();
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   on('next', () => socket.emit('host:next'));
   on('prev', () => socket.emit('host:prev'));

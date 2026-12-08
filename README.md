@@ -2,14 +2,18 @@
 
 A multiplayer activity game for AI Club meetings. A club lead hosts a room on the projector, members join on their phones with a 4-letter code, pick teams, and the host guides everyone through the activities step by step.
 
-## Current content: Meeting 8 activities
-`activities.js` holds just the activities (no lecture slides):
-- Activity 1: The Data Center Dilemma (10 team decisions + 3 innovation rounds, Company Points)
-- Activity 2: Design the Data Center of 2035 (surprise constraints + room vote)
-- Four-Corners Debate (with twist)
-- AI Debate: No AI Data Centers on Federal Lands Act (H.R. 9939), four corners with a twist
+## Meetings
+The host picks a meeting when creating a room. Each meeting is one file in `meetings/` (only the activities, no lecture/news slides):
 
-Step types: info, quiz, poll, decision, challenge, design, vote, leaderboard. They are documented at the top of `activities.js`; edit that file to make a new meeting.
+- **Meeting 9 · AI Arena** (`meetings/meeting9.js`): five mini-games
+  1. Be the Language Model: everyone guesses the next word, the host types the live model's word, exact matches score 5. Plus a die "sampler" demo.
+  2. Prompt Golf: shortest prompt that produces BANANA / the exact 3-line format. Word count is automatic; host marks ✓/✗ and verified teams are ranked 5/3/2/1.
+  3. Bet on the Bot: teams forecast right/wrong and stake 1–3 points on three tests (math, counting from a record, missing detail). Scores never go below zero.
+  4. A* Maze Race: each team steers a shared robot on their phones; frontier squares show f = g + h. +5 valid route, +2 shortest (12 moves).
+  5. Can You Beat Minimax?: tic-tac-toe against a perfect Minimax AI, predicting its replies. +5 draw, +3 correct prediction.
+- **Meeting 8 · Data Center Dilemma** (`meetings/meeting8.js`): the Dilemma, Design 2035, and two four-corners debates.
+
+Step types are documented at the top of each meeting file. To add a meeting, copy one, edit it, and list it in `meetings/index.js`. Game logic for the maze and tic-tac-toe lives in `games.js`.
 
 ## Run locally
     npm install

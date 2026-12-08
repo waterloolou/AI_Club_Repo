@@ -24,7 +24,12 @@
 const INNOVATION_AWARD = [-1, 1, 2];
 const INNOVATION_NOTE = 'Judge each pitch: +2 practical, creative and clear · +1 promising but needs detail · 0 vague · −1 creates a major new problem.';
 
-module.exports = [
+module.exports = {
+  id: 'm8',
+  title: 'Meeting 8 · Data Center Dilemma',
+  subtitle: 'Powering Intelligence: the Dilemma, Design 2035 and two debates',
+  emoji: '🏢',
+  steps: [
   // ── Activity 1: The Data Center Dilemma ──
   {
     type: 'info',
@@ -225,4 +230,5 @@ module.exports = [
   },
 
   { type: 'leaderboard', section: 'Meeting 8', emoji: '🏆', title: 'Final standings' },
-];
+  ],
+};
